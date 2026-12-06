@@ -1,0 +1,89 @@
+{
+  "name": "@fridgedoor/storybook-effect-ui",
+  "version": "0.1.0",
+  "description": "Storybook framework and renderer for Effect UI components",
+  "keywords": [
+    "effect",
+    "effect-ui",
+    "storybook",
+    "storybook-framework",
+    "vite"
+  ],
+  "homepage": "https://github.com/jer-k/fridgedoor/tree/main/packages/storybook-effect-ui",
+  "bugs": {
+    "url": "https://github.com/jer-k/fridgedoor/issues"
+  },
+  "license": "MIT",
+  "author": "Jeremy Kreutzbender",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jer-k/fridgedoor.git",
+    "directory": "packages/storybook-effect-ui"
+  },
+  "files": [
+    "dist",
+    "CHANGELOG.md"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts",
+    "./node": "./src/node.ts",
+    "./preset": "./src/preset.ts",
+    "./renderer/preset": "./src/renderer/preset.ts",
+    "./entry-preview": "./src/entry-preview.ts"
+  },
+  "publishConfig": {
+    "types": "./dist/index.d.ts",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "./node": {
+        "types": "./dist/node.d.ts",
+        "default": "./dist/node.js"
+      },
+      "./preset": {
+        "types": "./dist/preset.d.ts",
+        "default": "./dist/preset.js"
+      },
+      "./renderer/preset": {
+        "types": "./dist/renderer/preset.d.ts",
+        "default": "./dist/renderer/preset.js"
+      },
+      "./entry-preview": {
+        "types": "./dist/entry-preview.d.ts",
+        "default": "./dist/entry-preview.js"
+      }
+    },
+    "access": "public",
+    "provenance": true
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "prepack": "pnpm build",
+    "verify:package": "bash scripts/verify-package.sh"
+  },
+  "devDependencies": {
+    "@arethetypeswrong/cli": "0.18.5",
+    "@effect/vitest": "catalog:",
+    "@storybook/builder-vite": "11.0.2",
+    "@types/node": "catalog:",
+    "effect": "catalog:",
+    "happy-dom": "catalog:",
+    "publint": "0.3.25",
+    "storybook": "11.0.2",
+    "typescript": "catalog:",
+    "vite": "catalog:"
+  },
+  "peerDependencies": {
+    "@storybook/builder-vite": "^11.0.2",
+    "effect": "catalog:",
+    "storybook": "^11.0.2",
+    "vite": "catalog:"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  }
+}
