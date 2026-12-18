@@ -1,4 +1,4 @@
-import { componentStory, type Meta, type StoryObj } from "@fridgedoor/storybook-effect-ui";
+import { componentStory, type Meta, type StoryObj } from "@makhbeth/storybook-effect-ui";
 import { Schema } from "effect";
 import { UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";

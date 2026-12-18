@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.0
+
+- Forked from `@fridgedoor/storybook-effect-ui` 0.1.1 as
+  `@makhbeth/storybook-effect-ui`.
+- Added `caseStory`, which makes a story from a `Case`: the component starts
+  from the case's Model, receives its messages and gets its Layer.
+- Removed presets, `globalArgs`, the wrapper's data attributes and `fromCase`.
+
 ## 0.1.1
 
 - Published from GitHub Actions with npm trusted publishing and a provenance

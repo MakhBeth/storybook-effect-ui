@@ -1,12 +1,15 @@
 import { Effect, Predicate, Schema } from "effect";
 import type { Component, View } from "effect/ui";
-import type { Case } from "effect/ui/testing";
 import { BrowserHost, Html } from "effect/ui/html";
+import { BrowserCase } from "effect/ui/html/testing";
+import type { Case } from "effect/ui/testing";
+import type { Parameters } from "storybook/internal/types";
+import { effectParameters } from "./args.ts";
 import {
   StoryComponentTypeId,
   type StoryComponent,
   type StoryEnv,
-  type StoryLayer,
+  type StoryObj,
   type UpdateStory,
 } from "./types.ts";
 
@@ -109,30 +112,78 @@ export function componentStory<
   };
 }
 
-/** What a story reuses from a Case: its component, props and Layer. */
-export interface CaseStory<C extends Case.AnyComponent> {
-  readonly component: C;
-  readonly args: Component.Props<C>;
-  readonly layer: StoryLayer | undefined;
+/** The elements a case's component renders, as `BrowserCase.mount` reads them. */
+type ElementsOf<C> = C extends { readonly "~V"?: infer V } ? V : never;
+
+/** A case of an HTML component, which a browser can mount. */
+type HtmlCase<C extends Case.AnyComponent> = Case.Case<C, any> & {
+  readonly component: BrowserHost.HtmlRoot<ElementsOf<C>>;
+};
+
+const caseComponents = new WeakMap<Case.Case<any, any>, StoryComponent>();
+
+/**
+ * The story component of a case. The same case gives the same story
+ * component, so a render with new args updates the mount.
+ */
+function caseComponent(testCase: Case.Case<any, any>): StoryComponent {
+  const known = caseComponents.get(testCase);
+
+  if (known !== undefined) return known;
+
+  const component: Component.Members<string, unknown, unknown, unknown, unknown, unknown, any, any> =
+    testCase.component;
+
+  const made: StoryComponent = {
+    [StoryComponentTypeId]: StoryComponentTypeId,
+    name: component.definition.name,
+    props: component.props,
+    target: component.definition,
+    mount: (props, _env, container) =>
+      Effect.map(
+        BrowserCase.mount({ ...testCase, props }, container),
+        (root): UpdateStory<unknown> =>
+          (props) =>
+            // SAFETY: `BrowserCase.mount` types the root without its props; they are the component's.
+            (root.setProps as (props: unknown) => void)(props),
+      ),
+  };
+
+  caseComponents.set(testCase, made);
+
+  return made;
 }
 
 /**
- * The component, props and Layer of a Case, to start a story from the same
- * fixture. Throws for a missing Case or one whose props are an Effect.
+ * A story that shows a case: its args start from the case's props, and the
+ * component mounts from the case's Model, sends its messages and gets its
+ * Layer. Controls then edit the props without a remount. Throws for a case
+ * whose props are an Effect, which Controls could not edit.
  */
-export function fromCase<C extends Case.AnyComponent>(
-  testCase: Case.Case<C, any> | undefined,
-): CaseStory<C> {
-  if (testCase === undefined) throw new Error("The story names a case that does not exist.");
-
+export function caseStory<C extends Case.AnyComponent>(
+  testCase: HtmlCase<C>,
+): StoryObj<Component.Props<C>> {
   const props: unknown = testCase.props;
 
   if (Effect.isEffect(props)) throw new Error(`${testCase.name} has Effect props.`);
 
-  return {
-    component: testCase.component,
-    // SAFETY: a Case's props are the component's props or an Effect of them, ruled out above.
-    args: props as Component.Props<C>,
-    layer: testCase.layer,
-  };
+  // SAFETY: a case's props are the component's props or an Effect of them, ruled out above, so these are a story's args.
+  return { args: props, parameters: { effect: { case: testCase } } } as StoryObj<
+    Component.Props<C>
+  >;
+}
+
+/**
+ * The story component a story mounts: its case's, or else a `component`
+ * made with `headlessStory` or `componentStory`.
+ */
+export function storyComponentOf(
+  component: unknown,
+  parameters: Parameters,
+): StoryComponent | undefined {
+  const testCase = effectParameters(parameters).case;
+
+  if (testCase !== undefined) return caseComponent(testCase);
+
+  return isStoryComponent(component) ? component : undefined;
 }

@@ -63,7 +63,6 @@ function setup() {
           env: { args, globals: {} },
           layer: options.layer,
           key: options.key,
-          dataset: { look: "plain" },
         }),
       },
       canvas,
@@ -92,7 +91,7 @@ function setup() {
 }
 
 describe("renderStory", () => {
-  it("mounts a story in a wrapper with the story's data attributes", async () => {
+  it("mounts a story in a wrapper", async () => {
     const { canvas, render, buttons } = setup();
 
     await render();
@@ -101,7 +100,6 @@ describe("renderStory", () => {
 
     assert.instanceOf(wrapper, HTMLElement);
     assert.strictEqual(wrapper.className, "effect-story");
-    assert.strictEqual(wrapper.dataset["look"], "plain");
     assert.strictEqual(buttons()[0]?.textContent, "Count 1");
   });
 

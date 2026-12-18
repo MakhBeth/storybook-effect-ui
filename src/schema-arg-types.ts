@@ -1,8 +1,8 @@
 import { Predicate, Schema, type JsonSchema } from "effect";
 import { combineParameters } from "storybook/preview-api";
 import type { Args, ArgTypes, ArgTypesEnhancer, InputType } from "storybook/internal/types";
-import { effectParameters, isTimestampText, presetArg, startingPreset } from "./args.ts";
-import { isStoryComponent } from "./story.ts";
+import { isTimestampText } from "./args.ts";
+import { storyComponentOf } from "./story.ts";
 import type { ArgValue, EffectRenderer } from "./types.ts";
 
 type Definitions = Readonly<Record<string, JsonSchema.JsonSchema>>;
@@ -164,33 +164,18 @@ export function schemaArgTypes(schema: Schema.Top, sample: Readonly<Args> = {}):
 }
 
 /**
- * Derives argTypes from the story component's props Schema and adds the
- * preset select. ArgTypes the story declares are merged over them, and args
- * filled from globals are hidden.
+ * Derives argTypes from the props Schema of the story's component, or of
+ * its case's. ArgTypes the story declares are merged over them.
  */
 export const argTypesEnhancer: ArgTypesEnhancer<EffectRenderer> = (context) => {
-  const { component, parameters, argTypes, initialArgs } = context;
+  const { argTypes, initialArgs } = context;
+  const component = storyComponentOf(context.component, context.parameters);
 
-  if (!isStoryComponent(component)) return argTypes;
-
-  const { presets, globalArgs } = effectParameters(parameters);
-
-  const derived: ArgTypes = {
-    ...(presets !== undefined && {
-      [presetArg]: {
-        name: presetArg,
-        description: "Fills the other controls with a named set of args.",
-        control: { type: "select" },
-        options: Object.keys(presets),
-      },
-    }),
-    ...schemaArgTypes(component.props, { ...startingPreset(presets, initialArgs), ...initialArgs }),
-  };
-
-  const hidden: ArgTypes = Object.fromEntries(
-    Object.keys(globalArgs ?? {}).map((name) => [name, { table: { disable: true } }]),
-  );
+  if (component === undefined) return argTypes;
 
   // SAFETY: merging argTypes records yields an argTypes record.
-  return combineParameters(derived, argTypes, hidden) as typeof argTypes;
+  return combineParameters(
+    schemaArgTypes(component.props, initialArgs),
+    argTypes,
+  ) as typeof argTypes;
 };

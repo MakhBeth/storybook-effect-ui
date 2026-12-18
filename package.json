@@ -1,7 +1,7 @@
 {
-  "name": "@fridgedoor/storybook-effect-ui",
-  "version": "0.1.1",
-  "description": "Storybook framework and renderer for Effect UI components",
+  "name": "@makhbeth/storybook-effect-ui",
+  "version": "0.2.0",
+  "description": "Storybook framework and renderer for Effect UI components, with stories from Cases",
   "keywords": [
     "effect",
     "effect-ui",
@@ -9,16 +9,18 @@
     "storybook-framework",
     "vite"
   ],
-  "homepage": "https://github.com/jer-k/fridgedoor/tree/main/packages/storybook-effect-ui",
+  "homepage": "https://github.com/MakhBeth/storybook-effect-ui",
   "bugs": {
-    "url": "https://github.com/jer-k/fridgedoor/issues"
+    "url": "https://github.com/MakhBeth/storybook-effect-ui/issues"
   },
   "license": "MIT",
-  "author": "Jeremy Kreutzbender",
+  "author": "Davide Di Pumpo",
+  "contributors": [
+    "Jeremy Kreutzbender"
+  ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/jer-k/fridgedoor.git",
-    "directory": "packages/storybook-effect-ui"
+    "url": "git+https://github.com/MakhBeth/storybook-effect-ui.git"
   },
   "files": [
     "dist",
@@ -26,6 +28,7 @@
   ],
   "type": "module",
   "sideEffects": false,
+  "packageManager": "pnpm@11.20.0",
   "exports": {
     ".": "./src/index.ts",
     "./node": "./src/node.ts",
@@ -62,26 +65,32 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
+    "check": "tsc --noEmit",
+    "test": "vitest run",
+    "verify": "pnpm check && pnpm test",
+    "storybook": "pnpm --filter ./example storybook",
+    "build-storybook": "pnpm --filter ./example build-storybook",
     "prepack": "pnpm build",
     "verify:package": "bash scripts/verify-package.sh"
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "0.18.5",
-    "@effect/vitest": "catalog:",
-    "@storybook/builder-vite": "11.0.2",
-    "@types/node": "catalog:",
-    "effect": "catalog:",
-    "happy-dom": "catalog:",
+    "@effect/vitest": "4.2.1",
+    "@storybook/builder-vite": "11.0.7",
+    "@types/node": "24.10.1",
+    "effect": "4.2.1",
+    "happy-dom": "21.0.4",
     "publint": "0.3.25",
-    "storybook": "11.0.2",
-    "typescript": "catalog:",
-    "vite": "catalog:"
+    "storybook": "11.0.7",
+    "typescript": "7.0.2",
+    "vite": "8.4.4",
+    "vitest": "5.1.2"
   },
   "peerDependencies": {
     "@storybook/builder-vite": "^11.0.2",
-    "effect": "catalog:",
+    "effect": "^4.2.0",
     "storybook": "^11.0.2",
-    "vite": "catalog:"
+    "vite": "^8.4.0"
   },
   "engines": {
     "node": ">=22.12.0"

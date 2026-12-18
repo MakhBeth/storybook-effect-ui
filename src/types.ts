@@ -1,6 +1,7 @@
 import type { Effect, Layer } from "effect";
 import type { Schema } from "effect";
 import type { Component } from "effect/ui";
+import type { Case } from "effect/ui/testing";
 import type {
   Args,
   ComponentAnnotations,
@@ -14,7 +15,7 @@ import type {
 } from "storybook/internal/types";
 
 /** Brands the values that `headlessStory` and `componentStory` return. */
-export const StoryComponentTypeId = "~@fridgedoor/storybook-effect-ui/StoryComponent" as const;
+export const StoryComponentTypeId = "~@makhbeth/storybook-effect-ui/StoryComponent" as const;
 
 /** The args and toolbar globals of one render, readable by a story's view. */
 export interface StoryEnv {
@@ -58,8 +59,6 @@ export interface StoryResult {
   readonly layer: StoryLayer | undefined;
   /** Identifies the mount: a different key remounts the story. */
   readonly key: StoryKey;
-  /** Data attributes set on the element that wraps the story, such as a theme. */
-  readonly dataset?: Readonly<Record<string, string | undefined>> | undefined;
 }
 
 /** The Storybook renderer for Effect UI components. */
@@ -68,32 +67,27 @@ export interface EffectRenderer extends WebRenderer {
   storyResult: StoryResult;
 }
 
-/** The arg that names the chosen preset. */
-export interface PresetArgs {
-  readonly preset?: string | undefined;
-}
-
 /**
  * Story options read from `parameters.effect`. Story parameters are merged
  * over the meta's, so a story can override any of them.
  */
 export interface EffectParameters<A extends Args = Args> {
   /**
-   * Named sets of args. A `preset` select appears in Controls; choosing an
-   * entry writes all of its args, and clears args other presets set. The
-   * story starts from `args.preset`, or the first entry.
+   * The case the story shows, set by `caseStory`. Its component is mounted
+   * from the case's Model, messages and Layer, in place of the meta's
+   * `component`.
    */
-  readonly presets?: Readonly<Record<string, Partial<A>>> | undefined;
+  readonly case?: Case.Case<any, any> | undefined;
   /**
    * Services provided around the mount, or a function of the args. A change
    * of Layer (by reference) remounts the story.
    */
-  readonly layer?: StoryLayer | ((args: A & PresetArgs) => StoryLayer | undefined) | undefined;
+  readonly layer?: StoryLayer | ((args: A) => StoryLayer | undefined) | undefined;
   /**
    * A key from the args. When it changes the story remounts, as a keyed
    * child restarts: for a component that reads props only in `init`.
    */
-  readonly key?: ((args: A & PresetArgs) => StoryKey) | undefined;
+  readonly key?: ((args: A) => StoryKey) | undefined;
   /**
    * `"component"` (the default) logs the events of the component under
    * story only: the first instance of its target. `"all"` logs every
@@ -106,13 +100,8 @@ export interface EffectParameters<A extends Args = Args> {
    * and Controls show that state.
    */
   readonly eventArgs?:
-    | { readonly [tag: string]: ((event: any, args: A & PresetArgs) => Partial<A>) | undefined }
+    | { readonly [tag: string]: ((event: any, args: A) => Partial<A>) | undefined }
     | undefined;
-  /**
-   * Args filled from toolbar globals, as `{ arg: global }`. They are hidden
-   * from Controls.
-   */
-  readonly globalArgs?: { readonly [K in keyof A]?: string } | undefined;
 }
 
 /** `parameters` with typed Effect UI options. */

@@ -1,20 +1,7 @@
 import { assert, describe, it } from "@effect/vitest";
 import { Schema } from "effect";
-import type { Args } from "storybook/internal/types";
-import {
-  presetArgsEnhancer,
-  presetUpdate,
-  propsFromArgs,
-  startingPreset,
-  withGlobalArgs,
-} from "../src/args.ts";
+import { propsFromArgs } from "../src/args.ts";
 import { isoText, normalizeArgs } from "../src/index.ts";
-
-type EnhancerContext = Parameters<typeof presetArgsEnhancer>[0];
-
-const enhancerContext = (parameters: Args, initialArgs: Args): EnhancerContext =>
-  // SAFETY: the preset enhancer reads only the parameters and initial args.
-  ({ parameters, initialArgs }) as EnhancerContext;
 
 describe("isoText", () => {
   it("leaves out zero milliseconds", () => {
@@ -79,49 +66,5 @@ describe("propsFromArgs", () => {
 
   it("throws the decoding error for an invalid arg", () => {
     assert.throws(() => propsFromArgs(Props, { now: "x", at: new Date(0), count: "many" }));
-  });
-});
-
-describe("presets", () => {
-  const presets = {
-    Household: { month: "2026-11", zone: "America/Los_Angeles" },
-    Samoa: { month: "2011-12", zone: "Pacific/Apia", selectedDay: "2011-12-31" },
-  };
-
-  it("applies a preset and clears args only other presets set", () => {
-    assert.deepStrictEqual(presetUpdate(presets, "Household"), {
-      month: "2026-11",
-      zone: "America/Los_Angeles",
-      selectedDay: undefined,
-      preset: "Household",
-    });
-  });
-
-  it("starts from args.preset, or the first preset", () => {
-    assert.deepStrictEqual(startingPreset(presets, {}), presets.Household);
-    assert.deepStrictEqual(startingPreset(presets, { preset: "Samoa" }), presets.Samoa);
-    assert.deepStrictEqual(startingPreset(undefined, {}), {});
-  });
-
-  it("fills a story's starting args from its preset, keeping the story's own", () => {
-    const parameters = { effect: { presets } };
-
-    assert.deepStrictEqual(presetArgsEnhancer(enhancerContext(parameters, { zone: "UTC" })), {
-      month: "2026-11",
-      preset: "Household",
-    });
-    assert.deepStrictEqual(presetArgsEnhancer(enhancerContext({}, {})), {});
-  });
-});
-
-describe("withGlobalArgs", () => {
-  it("copies the named toolbar globals into the args", () => {
-    assert.deepStrictEqual(
-      withGlobalArgs({ theme: "light", count: 1 }, { theme: "theme" }, { theme: "dark" }),
-      { theme: "dark", count: 1 },
-    );
-    assert.deepStrictEqual(withGlobalArgs({ look: "gallery" }, { look: "look" }, {}), {
-      look: "gallery",
-    });
   });
 });

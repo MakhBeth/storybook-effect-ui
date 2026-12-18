@@ -2,23 +2,11 @@ import { Cause, Context, Effect, Fiber, Layer, Predicate, type Scope } from "eff
 import { MessageLog } from "effect/ui";
 import { action } from "storybook/actions";
 import { UPDATE_STORY_ARGS } from "storybook/internal/core-events";
-import type {
-  Args,
-  ArgsStoryFn,
-  DecoratorFunction,
-  Parameters,
-  RenderToCanvas,
-} from "storybook/internal/types";
-import { addons, useArgs, useEffect, useRef } from "storybook/preview-api";
+import type { Args, ArgsStoryFn, Parameters, RenderToCanvas } from "storybook/internal/types";
+import { addons } from "storybook/preview-api";
 import { storyEvents, type EmittedEvent } from "./actions.ts";
-import {
-  effectParameters,
-  presetArg,
-  presetUpdate,
-  propsFromArgs,
-  withGlobalArgs,
-} from "./args.ts";
-import { isStoryComponent } from "./story.ts";
+import { effectParameters, propsFromArgs } from "./args.ts";
+import { storyComponentOf } from "./story.ts";
 import type {
   EffectRenderer,
   StoryComponent,
@@ -53,7 +41,6 @@ interface Mounted {
   readonly component: StoryComponent;
   readonly layer: StoryLayer | undefined;
   readonly key: StoryKey;
-  readonly wrapper: HTMLElement;
   readonly ready: Promise<void>;
   readonly stop: Teardown;
   request: RenderRequest;
@@ -65,13 +52,6 @@ const mounts = new WeakMap<Element, Mounted>();
 const claims = new WeakMap<Element, object>();
 
 const noTeardown: Teardown = () => Promise.resolve();
-
-function setDataset(element: HTMLElement, dataset: StoryResult["dataset"]) {
-  for (const [key, value] of Object.entries(dataset ?? {})) {
-    if (value === undefined) delete element.dataset[key];
-    else element.dataset[key] = value;
-  }
-}
 
 const describe = (cause: Cause.Cause<unknown>) => Cause.pretty(cause);
 
@@ -120,7 +100,6 @@ export async function renderStory(
 
       try {
         previous.update(story.props, story.env);
-        setDataset(previous.wrapper, story.dataset);
         callbacks.showMain();
       } catch (error) {
         callbacks.showError({
@@ -140,7 +119,6 @@ export async function renderStory(
   const wrapper = canvas.ownerDocument.createElement("div");
 
   wrapper.className = "effect-story";
-  setDataset(wrapper, story.dataset);
   canvas.replaceChildren(wrapper);
 
   const { promise: ready, resolve } = Promise.withResolvers<void>();
@@ -203,7 +181,6 @@ export async function renderStory(
     component: story.component,
     layer: story.layer,
     key: story.key,
-    wrapper,
     ready,
     request,
     update: undefined,
@@ -237,27 +214,27 @@ export async function renderStory(
 }
 
 /**
- * Renders a story from its args: decodes them through the props Schema,
- * fills args from globals and picks the story's Layer.
+ * Renders a story from its args: decodes them through the props Schema
+ * and picks the story's Layer.
  */
 export const render: ArgsStoryFn<EffectRenderer> = (args, context) => {
-  const { component, parameters, globals } = context;
+  const { parameters, globals } = context;
+  const component = storyComponentOf(context.component, parameters);
 
-  if (!isStoryComponent(component)) {
+  if (component === undefined) {
     throw new Error(
-      `${context.title} needs a component made with headlessStory or componentStory.`,
+      `${context.title} needs a component made with headlessStory or componentStory, or a story made with caseStory.`,
     );
   }
 
-  const { globalArgs, layer, key } = effectParameters(parameters);
-  const filled = withGlobalArgs(args, globalArgs, globals);
+  const { layer, key } = effectParameters(parameters);
 
   return {
     component,
-    props: propsFromArgs(component.props, filled),
-    env: { args: filled, globals },
-    layer: Predicate.isFunction(layer) ? layer(filled) : layer,
-    key: key?.(filled),
+    props: propsFromArgs(component.props, args),
+    env: { args, globals },
+    layer: Predicate.isFunction(layer) ? layer(args) : layer,
+    key: key?.(args),
   };
 };
 
@@ -280,31 +257,3 @@ export const renderToCanvas: RenderToCanvas<EffectRenderer> = (context, canvas) 
         addons.getChannel().emit(UPDATE_STORY_ARGS, { storyId: context.id, updatedArgs }),
     },
   );
-
-/**
- * Applies a preset when the `preset` control changes, or when the story
- * opens on a preset other than its initial one (from the URL): this render
- * uses its args, and Controls are updated to match.
- */
-export const presetDecorator: DecoratorFunction<EffectRenderer> = (storyFn, context) => {
-  const [, updateArgs] = useArgs();
-  const shown = useRef<unknown>(context.initialArgs[presetArg]);
-  const { presets } = effectParameters(context.parameters);
-  const name = context.args[presetArg];
-
-  const update =
-    presets !== undefined &&
-    Predicate.isString(name) &&
-    name !== shown.current &&
-    Object.hasOwn(presets, name)
-      ? presetUpdate(presets, name)
-      : undefined;
-
-  shown.current = name;
-
-  useEffect(() => {
-    if (update !== undefined) updateArgs(update);
-  }, [update]);
-
-  return update === undefined ? storyFn() : storyFn({ args: { ...context.args, ...update } });
-};

@@ -1,6 +1,6 @@
 import { Exit, Predicate, Schema } from "effect";
-import type { Args, ArgsEnhancer, Globals, Parameters } from "storybook/internal/types";
-import type { ArgValue, EffectParameters, EffectRenderer } from "./types.ts";
+import type { Args, Parameters } from "storybook/internal/types";
+import type { ArgValue, EffectParameters } from "./types.ts";
 
 const isPlainObject = (u: ArgValue): u is Args => {
   if (!Predicate.isObject(u) || Array.isArray(u)) return false;
@@ -112,83 +112,4 @@ export function effectParameters(parameters: Parameters): EffectParameters {
   const effect: EffectParameters | undefined = parameters["effect"];
 
   return effect ?? {};
-}
-
-/** The name of the arg that selects a preset. */
-export const presetArg = "preset";
-
-/**
- * The arg update that applies preset `name`: its args, and `undefined` for
- * args that only other presets set.
- */
-export function presetUpdate(
-  presets: Readonly<Record<string, Readonly<Args>>>,
-  name: string,
-): Args {
-  const update: Args = {};
-
-  for (const preset of Object.values(presets)) {
-    for (const key of Object.keys(preset)) update[key] = undefined;
-  }
-
-  return { ...update, ...presets[name], [presetArg]: name };
-}
-
-/** The name of the preset a story starts from: `args.preset`, or the first. */
-function startingPresetName(
-  presets: Readonly<Record<string, Readonly<Args>>>,
-  initialArgs: Readonly<Args>,
-): string | undefined {
-  const chosen = initialArgs[presetArg];
-
-  return Predicate.isString(chosen) ? chosen : Object.keys(presets)[0];
-}
-
-/** The args of the preset a story starts from, or none. */
-export function startingPreset(
-  presets: Readonly<Record<string, Readonly<Args>>> | undefined,
-  initialArgs: Readonly<Args>,
-): Readonly<Args> {
-  if (presets === undefined) return {};
-
-  const name = startingPresetName(presets, initialArgs);
-
-  return name === undefined ? {} : (presets[name] ?? {});
-}
-
-/**
- * Starts a story with presets from its preset's args. Args the story sets
- * itself win.
- */
-export const presetArgsEnhancer: ArgsEnhancer<EffectRenderer> = ({ parameters, initialArgs }) => {
-  const { presets } = effectParameters(parameters);
-
-  if (presets === undefined) return {};
-
-  const name = startingPresetName(presets, initialArgs);
-
-  if (name === undefined) return {};
-
-  return Object.fromEntries(
-    Object.entries({ ...presets[name], [presetArg]: name }).filter(
-      ([key]) => key === presetArg || !Object.hasOwn(initialArgs, key),
-    ),
-  );
-};
-
-/** Copies the toolbar globals named in `globalArgs` into the args. */
-export function withGlobalArgs(
-  args: Args,
-  globalArgs: EffectParameters["globalArgs"],
-  globals: Globals,
-): Args {
-  if (globalArgs === undefined) return args;
-
-  const filled = { ...args };
-
-  for (const [arg, global] of Object.entries(globalArgs)) {
-    if (Predicate.isString(global) && globals[global] !== undefined) filled[arg] = globals[global];
-  }
-
-  return filled;
 }

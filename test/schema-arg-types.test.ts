@@ -67,23 +67,11 @@ describe("schemaArgTypes", () => {
 });
 
 describe("argTypesEnhancer", () => {
-  it("adds the preset select, keeps declared argTypes and hides global args", () => {
-    const argTypes = argTypesEnhancer(
-      enhancerContext(
-        {
-          effect: {
-            presets: { One: { count: 1 }, Two: { count: 2 } },
-            globalArgs: { label: "look" },
-          },
-        },
-        { count: { description: "How many." } },
-      ),
-    );
+  it("derives Controls from the props Schema and keeps declared argTypes", () => {
+    const argTypes = argTypesEnhancer(enhancerContext({}, { count: { description: "How many." } }));
 
-    assert.deepStrictEqual(Object.keys(argTypes)[0], "preset");
-    assert.deepStrictEqual(argTypes["preset"]?.options, ["One", "Two"]);
     assert.deepStrictEqual(argTypes["count"]?.control, { type: "number" });
     assert.strictEqual(argTypes["count"]?.description, "How many.");
-    assert.deepInclude(argTypes["label"]?.table, { disable: true });
+    assert.deepStrictEqual(argTypes["label"]?.control, { type: "text" });
   });
 });

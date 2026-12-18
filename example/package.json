@@ -1,0 +1,16 @@
+{
+  "name": "storybook-effect-ui-example",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "storybook": "storybook dev --port 6006",
+    "build-storybook": "storybook build"
+  },
+  "devDependencies": {
+    "@makhbeth/storybook-effect-ui": "workspace:*",
+    "@storybook/builder-vite": "11.0.7",
+    "effect": "4.2.1",
+    "storybook": "11.0.7",
+    "vite": "8.4.4"
+  }
+}

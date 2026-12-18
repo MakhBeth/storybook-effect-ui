@@ -4,14 +4,14 @@ import type {
   StorybookConfig as StorybookConfigBase,
 } from "storybook/internal/types";
 
-type FrameworkName = CompatibleString<"@fridgedoor/storybook-effect-ui">;
+type FrameworkName = CompatibleString<"@makhbeth/storybook-effect-ui">;
 
-/** Options of the `@fridgedoor/storybook-effect-ui` framework. */
+/** Options of the `@makhbeth/storybook-effect-ui` framework. */
 export interface FrameworkOptions {
   readonly builder?: BuilderOptions;
 }
 
-/** The type of `.storybook/main.ts` with the `@fridgedoor/storybook-effect-ui` framework. */
+/** The type of `.storybook/main.ts` with the `@makhbeth/storybook-effect-ui` framework. */
 export type StorybookConfig = Omit<StorybookConfigBase, keyof StorybookConfigVite | "framework"> &
   StorybookConfigVite & {
     framework: FrameworkName | { name: FrameworkName; options: FrameworkOptions };
