@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Docs pages draw stories inline instead of in an iframe. Set
+  `parameters.docs.story.inline` to `false` to go back.
+
 ## 0.2.0
 
 - Forked from `@fridgedoor/storybook-effect-ui` 0.1.1 as
